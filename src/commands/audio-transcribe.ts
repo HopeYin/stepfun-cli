@@ -1,0 +1,48 @@
+import { readFile, stat } from 'node:fs/promises';
+import { basename, extname } from 'node:path';
+import type { Command } from 'commander';
+import { resolveRuntime } from '../config.js';
+import { usageError } from '../errors.js';
+import { apiForm, isDryRun, routeForApi } from '../http.js';
+import { emit } from '../output.js';
+
+const FORMATS = new Set(['.mp3', '.pcm', '.ogg', '.wav']);
+const MIME: Record<string, string> = {
+  '.mp3': 'audio/mpeg', '.pcm': 'application/octet-stream', '.ogg': 'audio/ogg', '.wav': 'audio/wav',
+};
+
+export function registerTranscribeCommand(parent: Command, env: NodeJS.ProcessEnv): void {
+  parent.command('transcribe')
+    .description('Transcribe a complete audio clip with StepAudio ASR')
+    .requiredOption('--file <path>', 'mp3, pcm, ogg, or wav audio under 100 MB')
+    .option('--model <model>', 'ASR model', 'stepaudio-2.5-asr')
+    .option('--hotwords <json>', 'JSON array of hotwords')
+    .action(async (options, command: Command) => {
+      const runtime = routeForApi(await resolveRuntime(command.optsWithGlobals(), env), 'paygo');
+      const extension = extname(options.file).toLowerCase();
+      if (!FORMATS.has(extension)) throw usageError('ASR file extension must be mp3, pcm, ogg, or wav');
+      let hotwords: unknown[] | undefined;
+      if (options.hotwords) {
+        try { hotwords = JSON.parse(options.hotwords); } catch { throw usageError('--hotwords must be a JSON array'); }
+        if (!Array.isArray(hotwords) || hotwords.some(item => typeof item !== 'string')) {
+          throw usageError('--hotwords must be a JSON array of strings');
+        }
+      }
+      const form = new FormData();
+      form.set('model', options.model);
+      form.set('response_format', 'json');
+      if (hotwords) form.set('hotwords', JSON.stringify(hotwords));
+      if (runtime.dryRun) {
+        form.set('file', `<file:${options.file}>`);
+      } else {
+        const info = await stat(options.file).catch(error => { throw usageError(`Cannot read audio file ${options.file}: ${error.message}`); });
+        if (!info.isFile()) throw usageError('--file must point to a regular file');
+        if (info.size >= 100 * 1024 * 1024) throw usageError('ASR audio must be under 100 MB');
+        const bytes = await readFile(options.file);
+        form.set('file', new File([new Uint8Array(bytes)], basename(options.file), { type: MIME[extension] || 'application/octet-stream' }));
+      }
+      const result = await apiForm<{ text: string }>(runtime, '/audio/transcriptions', form);
+      if (isDryRun(result)) emit(runtime, result, 'Dry run: ASR multipart request');
+      else emit(runtime, result, result.text);
+    });
+}

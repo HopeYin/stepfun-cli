@@ -1,0 +1,60 @@
+{
+  "name": "stepfun-cli",
+  "version": "0.1.0",
+  "description": "Agent-first CLI for StepFun Audio, Search and usage APIs",
+  "type": "module",
+  "bin": {
+    "step": "dist/index.js",
+    "stepfun": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "README.md",
+    "README_EN.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --platform node --target node20 --out-dir dist --clean --sourcemap",
+    "dev": "tsx src/index.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "prepare": "npm run build"
+  },
+  "dependencies": {
+    "commander": "^14.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "@typescript-eslint/eslint-plugin": "^8.49.0",
+    "@typescript-eslint/parser": "^8.49.0",
+    "eslint": "^9.39.1",
+    "tsx": "^4.21.0",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.15"
+  },
+  "keywords": [
+    "stepfun",
+    "cli",
+    "tts",
+    "asr",
+    "music",
+    "agent",
+    "ai"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HopeYin/stepfun-cli.git"
+  },
+  "homepage": "https://github.com/HopeYin/stepfun-cli#readme",
+  "bugs": {
+    "url": "https://github.com/HopeYin/stepfun-cli/issues"
+  }
+}
