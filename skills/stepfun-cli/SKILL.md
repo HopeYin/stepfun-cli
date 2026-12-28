@@ -42,7 +42,7 @@ step auth status
 |---|---|---|---|
 | 查套餐额度和余额 | `step usage [--only plan\|balance]` | 一端失败时 `complete:false`，另一端照常返回 | 不计费 |
 | 语音合成 | `step audio tts --text … --voice … --out x.mp3` | 文本 ≤1000 字；`--out` 与 `--return-url` 二选一 | 计费 |
-| 对话/音效/环境音 | `step audio generate --text …\|--scripts-file … --out x.mp3` | 多角色用 `--roles-file` + `--scripts-file`（JSON 数组） | 计费 |
+| 对话/音效/环境音 | `step audio generate --text …\|--scripts-file … --out x.mp3` | 多角色用 `--roles-file` + `--scripts-file`（JSON 数组）；`()` 写语气、`[]` 写音效；`--speaker` 需配 `--roles-file`；scripts ≤1000 字 | 计费 |
 | 音乐 | `step audio music submit --caption … --wait --out x.mp3` | 不加 `--wait` 只返回 `task_id`，再用 `music query --task-id`；提交结果带 `fallbackFrom` 时改用同区域按量 Profile 查询 | 计费 |
 | 音色复刻 | `step audio voice clone --file sample.mp3 --text "原文"` | 样本 5–18 秒 mp3/wav；可加 `--model stepaudio-3-tts` | 计费，约 10 元／个 |
 | 音色列表 | `step audio voice list --limit 50` | `--limit` 1–100 | 不计费 |

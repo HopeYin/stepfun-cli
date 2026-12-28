@@ -64,7 +64,7 @@ step --profile cn-plan search image "The Forbidden City" --topk 5
 step usage --only plan
 ```
 
-- TTS supports binary output, download URLs and SSE with subtitles. Audio-generation SSE is intentionally not implemented because its event schema is not documented.
+- TTS supports binary output, download URLs and SSE with subtitles. Audio generation saves the returned audio directly; its SSE and download-URL modes are not exposed yet. `--speaker` requires `--roles-file`.
 - Existing output files are rejected before generation unless `--force` is supplied.
 - `step usage` reads Step Plan credits (`/step_plan/v1/usage`) and the pay-as-you-go balance (`/v1/accounts`) with one key; the two are independent and never summed. If one side fails the other is kept and `complete` is `false`. Global profiles use the same paths on `api.stepfun.ai` (verified); the global API reports no currency, so `currency` is `null`.
 - Use `--dry-run` to inspect routing and requests without reading files or making network calls.

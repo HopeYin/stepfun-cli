@@ -11,7 +11,7 @@ export function createProgram(env: NodeJS.ProcessEnv = process.env): Command {
   program
     .name('step')
     .description('Agent-first StepFun CLI for Audio, Search and Usage')
-    .version('0.1.2')
+    .version('0.1.3')
     .usage('[global options] <command> [options]')
     .option('--profile <profile>', 'cn-plan, global-plan, cn-paygo, or global-paygo')
     .option('--api-key <key>', 'API key overriding environment and config')

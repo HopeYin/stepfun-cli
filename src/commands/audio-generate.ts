@@ -37,6 +37,7 @@ export function registerGenerateCommand(parent: Command, env: NodeJS.ProcessEnv)
       if (!options.text && !options.scriptsFile && !options.instruction) {
         throw usageError('Provide --text, --scripts-file, or --instruction');
       }
+      if (options.speaker && !options.rolesFile) throw usageError('--speaker requires --roles-file with a matching role name');
       if (options.textNormalization && !['standard', 'enhanced'].includes(options.textNormalization)) {
         throw usageError('--text-normalization must be standard or enhanced');
       }
@@ -51,7 +52,6 @@ export function registerGenerateCommand(parent: Command, env: NodeJS.ProcessEnv)
         model: options.model,
         task: 'text_to_audio',
         response_format: options.responseFormat,
-        stream_format: 'audio',
       };
       if (scripts !== undefined) body.scripts = scripts;
       if (roles !== undefined) body.roles = roles;

@@ -169,7 +169,11 @@ step audio generate --scripts-file "scripts.json" --roles-file "roles.json" --ou
 - `scripts.json`：`[{"speaker":"Narrator","text":"你好"}]`
 - `roles.json`：`[{"name":"Narrator","description":"平静的成年旁白"}]`
 - 默认模型 `stepaudio-3-gen`，任务 `text_to_audio`。
-- 首版仅实现文档定义明确的直接音频响应；该接口的 SSE 事件结构未公开，因此未猜测实现。
+- 台词里的 `()` 写语气和情绪，`[]` 写音效或背景音乐，例如 `{"text":"[远处寺庙的钟声]"}`；纯音效可以不写 `speaker`，也可以只传 `--instruction`。
+- 长度上限：`scripts` 合计 1000 字，`roles` 和 `--instruction` 各 500 字，超出时接口返回 400。
+- `--speaker` 必须配合 `--roles-file`，并且要和其中某个 `name` 一致。
+- 支持 mp3、wav、flac、opus、pcm；实测可以生成方言、英文、清唱、笑声和叹气，`--speed`、`--volume`、`--text-normalization enhanced` 都会生效。
+- CLI 目前只保存直接返回的音频；接口也支持 SSE 流式和返回下载链接，CLI 还没有对应参数。
 
 ### 音乐生成
 

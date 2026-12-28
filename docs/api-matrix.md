@@ -30,6 +30,7 @@
 
 - 国内 Step Plan 自 2026-12-28 起[支持 StepAudio 3 系列](https://platform.stepfun.com/docs/zh/announcements/step-plan-stepaudio-3)。当天已在 Plan 和按量两个通道真实调用全部 7 个 StepAudio 3 模型，均成功，明细见 [verification.md](verification.md)。
 - Plan 不提供 `step-tts-2`、`step-tts-mini`（`model_invalid`）；按量可用。
+- 语音合成和音频生成只要请求里带 `stream_format`（包括 `audio`），就无法输出 wav（HTTP 400 `wav format is not supported for stream mode`），因此 CLI 只在 SSE 模式下发送该字段。
 - TTS 的 SSE 事件名在 JSON 的 `type` 字段，没有 `event:` 行；`return_url` 不能与 `stream_format` 同时发送。
 - `stepaudio-2.5-asr` 在 Plan 下只支持 SSE 接口，CLI 未实现该接口，因此指定它时回退按量。
 - 国际站没有对应公告；用没有套餐的国际 Key 探测，Plan 路径的 `stepaudio-3-tts` 返回 `model_invalid`。因此 `global-plan` 保持原有路由。

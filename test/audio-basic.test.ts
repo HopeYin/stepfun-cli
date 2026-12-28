@@ -46,8 +46,9 @@ describe('audio tts', () => {
     const { url, init } = request();
     expect(url).toBe('https://api.stepfun.com/v1/audio/speech');
     expect(JSON.parse(init.body)).toMatchObject({
-      model: 'stepaudio-3-tts', input: '你好', voice: 'cixingnansheng', response_format: 'mp3', stream_format: 'audio',
+      model: 'stepaudio-3-tts', input: '你好', voice: 'cixingnansheng', response_format: 'mp3',
     });
+    expect(JSON.parse(init.body)).not.toHaveProperty('stream_format');
   });
 
   it('collects SSE audio and subtitles without printing base64', async () => {
@@ -106,8 +107,15 @@ describe('audio generate', () => {
       scripts: [{ text: '(平静地) 你好' }],
       instruction: '远处有雨声',
       response_format: 'wav',
-      stream_format: 'audio',
     });
+    // The API rejects wav whenever stream_format is sent, so the default must be omitted.
+    expect(JSON.parse(request().init.body)).not.toHaveProperty('stream_format');
+  });
+
+  it('rejects --speaker without --roles-file before calling the API', async () => {
+    const code = await runCli(['audio', 'generate', '--text', '你好', '--speaker', '旁白', '--out', join(dir, 'x.mp3')], env);
+    expect(code).toBe(2);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('loads roles/scripts JSON in live mode', async () => {

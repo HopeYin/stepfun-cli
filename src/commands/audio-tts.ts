@@ -94,8 +94,8 @@ export function registerTtsCommand(parent: Command, env: NodeJS.ProcessEnv): voi
         input: options.text,
         voice: options.voice,
         response_format: options.responseFormat,
-        // The API rejects return_url together with stream_format.
-        ...(options.returnUrl ? {} : { stream_format: options.stream ? 'sse' : 'audio' }),
+        // Send stream_format only for SSE: the API rejects it with return_url, and rejects wav whenever it is present.
+        ...(options.stream ? { stream_format: 'sse' } : {}),
       };
       for (const [flag, field] of [
         ['speed', 'speed'], ['volume', 'volume'], ['sampleRate', 'sample_rate'],
