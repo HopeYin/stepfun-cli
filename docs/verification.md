@@ -32,6 +32,58 @@
 - 实测发现并修复两个 CLI 问题：`--stream` 不识别真实 SSE 事件；`--return-url` 因同时发送 `stream_format` 被拒绝。
 - 未测：在按量通道新建音色、翻唱与清唱配乐、国际站。
 
+## 2026-12-28 全功能补测
+
+补测之前没覆盖的参数、模型和复刻。套餐约花 3.8 元；按量通道约花 10.55 元，其中 10 元是复刻（余额 55.15 → 44.60）。所有语音都转回文字核对过。
+
+**合成（`audio tts`）**
+
+| 项目 | 结果 |
+|---|---|
+| `--instruction`、`--speed 0.6`、`--volume 0.4` | 都生效：时长 5.1 秒对 8.7 秒，音量约低 8 dB |
+| `--sample-rate 8000`、wav 48 kHz、flac、opus | 成功 |
+| `--text-normalization enhanced`、`--markdown-filter` | 生效：日期金额按中文读；Markdown 符号不读出来 |
+| `--return-url --timestamp` | 成功，返回字幕 |
+| 按量：`step-tts-vivid`、`step-tts-2`、`step-tts-mini`、`stepaudio-2.5-tts` | 成功 |
+
+**音乐（`audio music`）**，每首 25～160 秒
+
+| 项目 | 结果 |
+|---|---|
+| 带歌词的歌、歌词文件、服务端自动写词、`--lyrics-rewrite`、`--disable-caption-rewrite` | 成功；自动写词和改写歌词会在结果里返回新歌词 |
+| 翻唱（`music_cover`），参考歌曲用上一首生成的歌 | 成功 |
+| 清唱配乐（`vocal_to_music`） | 成功。第一次在 6 个任务并发时读取响应超时，被误报成内部错误，已修复 |
+| 采样率、码率、temperature、top-k、top-p、重复惩罚、`--max-tokens` | 接口都接受；`--max-tokens 2000` 仍生成了 55 秒 |
+| 提交后不等待，再用 `music query` 单次查询或 `--wait` 等待 | 成功 |
+| 按量：`stepaudio-3-music-preview` | 成功 |
+
+**识别（`audio transcribe`）**
+
+| 项目 | 结果 |
+|---|---|
+| `--hotwords` | 生效：人名从“赵奕恒、欧阳希兰”纠正为“赵翊珩、欧阳曦岚” |
+| ogg、flac、opus、m4a、aac、webm | 成功。修复前 CLI 会直接拒绝 flac、opus、m4a 等格式 |
+| 裸 pcm | 套餐和按量的所有模型都拒绝；CLI 改为发请求前报错 |
+| 套餐指定 `stepaudio-2.5-asr` | 自动走按量，成功 |
+| 按量：`step-asr`、`step-asr-1.1-stream`、`stepaudio-2-asr-pro`、`stepaudio-3-asr` | 成功 |
+
+**其他**
+
+| 项目 | 结果 |
+|---|---|
+| 生成：按量 `stepaudio-3.0-gen`、`stepaudio-3-gen-preview` | 成功 |
+| 对话（直连）：`step-audio-2-mini`（含语音输入）、`step-audio-r1.1`、`step-audio-r1.5`、`stepaudio-3-chat-preview`（含语音输入） | 成功；`step-audio-r1.5` 自称“Claude”，是模型自身的问题 |
+| 对话：`step-audio-2-think` | 404 `model_invalid` |
+| 实时（直连 WebSocket）：`stepaudio-3-realtime`、`stepaudio-3-realtime-preview` | 成功，有文字和音频 |
+| 流式识别（直连 WebSocket）：`step-asr-1.1-stream` | 握手成功 |
+| 搜索：`--category`、`--include-content`、`--raw`、文本输出 | 成功 |
+| 文搜图 | 官方示例“故宫”也返回 0 张，问题在服务端；按量通道 404 |
+| `usage --only plan`、`--only balance`、`--raw`、文本输出 | 成功 |
+| `voice list --order`、`--after`、`--before` | 成功 |
+| 复刻：按量用 `step-tts-2` 新建一个音色（10 元） | 成功；这个音色在 `step-tts-2`、`step-tts-mini`、`stepaudio-2.5-tts`、`stepaudio-3-tts` 上都能合成，套餐通道也能用 |
+
+至此，CLI 的全部命令和参数都在国内两个通道真实跑过。国际站没有测：国际账户余额为 0，也没有套餐。
+
 ## 2026-12-28 音频生成专项
 
 `stepaudio-3-gen` 在 `cn-plan` 跑了 21 个场景，套餐约花 0.7 元；`cn-paygo` 只做了一次短测，成功。每段语音都转回文字核对。

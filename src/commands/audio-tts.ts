@@ -2,7 +2,7 @@ import type { Command } from 'commander';
 import { resolveRuntime } from '../config.js';
 import type { Runtime } from '../config.js';
 import { CliError, usageError } from '../errors.js';
-import { apiBinary, apiJson, assertChannel, isDryRun, planHasStepAudio3 } from '../http.js';
+import { apiBinary, apiJson, assertChannel, isDryRun, planHasStepAudio3, readBody } from '../http.js';
 import { emit } from '../output.js';
 import { parseSSE } from '../sse.js';
 import { preflightOutputs, saveAudio, saveFile, validateAudioOptions } from '../audio-options.js';
@@ -120,7 +120,7 @@ export function registerTtsCommand(parent: Command, env: NodeJS.ProcessEnv): voi
         await saveSseAudio(runtime, response, options);
         return;
       }
-      const bytes = new Uint8Array(await response.arrayBuffer());
+      const bytes = new Uint8Array(await readBody(runtime, response, r => r.arrayBuffer()));
       const saved = await saveAudio(options.out, bytes, options.force === true);
       emit(runtime, {
         ...saved,

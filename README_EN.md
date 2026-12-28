@@ -58,7 +58,7 @@ step audio music submit --caption "Warm R&B" --response-format mp3 --wait --out 
 step audio music query --task-id "task-id" --wait --out "music.mp3"
 step audio voice clone --file "voice.mp3" --text "Source transcript"
 step audio voice list --limit 50
-step audio transcribe --file "meeting.mp3" --hotwords '["StepFun"]'
+step audio transcribe --file "meeting.mp3" --hotwords '["StepFun"]'   # mp3, wav, ogg, opus, flac, m4a, aac, webm; not raw pcm
 step search web "StepFun API" --n 5 --category programming
 step --profile cn-plan search image "The Forbidden City" --topk 5
 step usage --only plan
@@ -80,4 +80,4 @@ npm run lint
 npm run build
 ```
 
-The automated suite uses mocked HTTP responses. On 2026-12-28 every StepAudio 3 model was called live on both China channels, covering TTS, audio generation, music, ASR and web search through the CLI. Creating a cloned voice was verified once on `cn-plan`. The international endpoints have not been exercised with paid live requests. See the [Chinese guide](README.md), [API matrix](docs/api-matrix.md), and [verification record](docs/verification.md).
+The automated suite uses mocked HTTP responses. On 2026-12-28 every StepAudio 3 model was called live on both China channels, covering TTS, audio generation, music, ASR and web search through the CLI. Cloned voices were created on both `cn-plan` (`stepaudio-3-tts`) and `cn-paygo` (`step-tts-2`). The international endpoints have not been exercised with paid live requests. See the [Chinese guide](README.md), [API matrix](docs/api-matrix.md), and [verification record](docs/verification.md).

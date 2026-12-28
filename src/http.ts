@@ -95,7 +95,7 @@ async function request(runtime: Runtime, path: string, options: ApiOptions = {},
   const url = `${runtime.baseUrl}${path}`;
   const headers: Record<string, string> = {
     Authorization: `Bearer ${runtime.apiKey}`,
-    'User-Agent': 'stepfun-cli/0.1.3',
+    'User-Agent': 'stepfun-cli/0.1.4',
   };
   if (!form && options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (runtime.verbose) process.stderr.write(`> ${method} ${url}\n`);
@@ -117,7 +117,7 @@ async function request(runtime: Runtime, path: string, options: ApiOptions = {},
   if (runtime.verbose) process.stderr.write(`< ${response.status} ${response.statusText}\n`);
   if (response.ok) return response;
 
-  const raw = await response.text();
+  const raw = await readBody(runtime, response, r => r.text());
   let payload: any = {};
   try { payload = raw ? JSON.parse(raw) : {}; } catch { payload = { message: raw }; }
   const apiError = payload?.error ?? payload ?? {};
@@ -134,10 +134,24 @@ async function request(runtime: Runtime, path: string, options: ApiOptions = {},
   });
 }
 
+/** Read a response body; the request's timeout signal also covers this read. */
+export async function readBody<T>(runtime: Runtime, response: Response, read: (response: Response) => Promise<T>): Promise<T> {
+  try {
+    return await read(response);
+  } catch (error) {
+    if (error instanceof CliError) throw error;
+    const timedOut = error instanceof Error && error.name === 'TimeoutError';
+    const message = timedOut
+      ? `Request timed out after ${runtime.timeout}s while reading the response; raise --timeout`
+      : `Network error while reading the response: ${error instanceof Error ? error.message : String(error)}`;
+    throw new CliError('network', message, { type: 'network_error', retryable: timedOut, cause: error });
+  }
+}
+
 export async function apiJson<T>(runtime: Runtime, path: string, options: ApiOptions = {}): Promise<T | DryRunResult> {
   const response = await request(runtime, path, options);
   if (isDryRun(response)) return response;
-  const raw = await response.text();
+  const raw = await readBody(runtime, response, r => r.text());
   try { return JSON.parse(raw) as T; } catch (error) {
     throw new CliError('api', `StepFun API returned non-JSON data (${response.headers.get('content-type') || 'unknown content type'})`, {
       status: response.status,
@@ -154,7 +168,7 @@ export async function apiBinary(runtime: Runtime, path: string, options: ApiOpti
 export async function apiForm<T>(runtime: Runtime, path: string, form: FormData): Promise<T | DryRunResult> {
   const response = await request(runtime, path, { method: 'POST' }, form);
   if (isDryRun(response)) return response;
-  const raw = await response.text();
+  const raw = await readBody(runtime, response, r => r.text());
   try { return JSON.parse(raw) as T; } catch (error) {
     throw new CliError('api', 'StepFun API returned non-JSON data for multipart request', {
       status: response.status,

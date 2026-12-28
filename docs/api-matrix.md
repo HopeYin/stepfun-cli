@@ -35,7 +35,10 @@
 - `stepaudio-2.5-asr` 在 Plan 下只支持 SSE 接口，CLI 未实现该接口，因此指定它时回退按量。
 - 国际站没有对应公告；用没有套餐的国际 Key 探测，Plan 路径的 `stepaudio-3-tts` 返回 `model_invalid`。因此 `global-plan` 保持原有路由。
 - `stepaudio-3-gen-preview` 与 `stepaudio-3-music-preview` 于 2026-12-31 [失效](https://platform.stepfun.com/docs/zh/announcements/stepaudio-3-release)，默认模型已改为正式版 ID。
-- 国内 Plan 文搜图两次请求均返回 `code=0`，但结果数为 0；已验证端点可访问，未获得实际图片结果。
+- 国内 Plan 文搜图返回 `code=0`、`block=false`，但结果数一直为 0，官方文档的“故宫”示例也一样；按量通道该端点返回 404。
+- 语音识别接口按文件扩展名判断格式，只接受 flac、mp3、mp4、mpeg、mpga、m4a、ogg、wav、webm、aac、opus，拒绝裸 pcm。
+- 读取响应体同样受 `--timeout` 限制；超时现在报网络错误（退出码 5），不再报内部错误。
+- `step-audio-2-think` 出现在 `/models` 里，但按量调用返回 404 `model_invalid`。
 - 国内按量网页搜索 `n=1` 成功。
 - 音色复刻已在 `cn-plan` 真实创建一次（按量上传、Plan 创建，费用从套餐扣）；国际节点未做真实生成验证。
 - 不自动重试音乐、TTS、音频生成、音色创建，避免重复生成或重复计费。

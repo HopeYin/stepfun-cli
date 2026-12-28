@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import type { Command } from 'commander';
 import { resolveRuntime } from '../config.js';
 import { usageError } from '../errors.js';
-import { apiBinary, isDryRun, routeForStepAudio3 } from '../http.js';
+import { apiBinary, isDryRun, readBody, routeForStepAudio3 } from '../http.js';
 import { emit } from '../output.js';
 import { preflightOutputs, saveAudio, validateAudioOptions } from '../audio-options.js';
 
@@ -64,7 +64,7 @@ export function registerGenerateCommand(parent: Command, env: NodeJS.ProcessEnv)
         emit(runtime, response, 'Dry run: audio generation request');
         return;
       }
-      const saved = await saveAudio(options.out, new Uint8Array(await response.arrayBuffer()), options.force === true);
+      const saved = await saveAudio(options.out, new Uint8Array(await readBody(runtime, response, r => r.arrayBuffer())), options.force === true);
       emit(runtime, { ...saved, format: options.responseFormat, model: options.model, profile: runtime.profile, ...(runtime.channelFallback ? { channel: 'paygo', fallbackFrom: 'plan' } : {}) }, `${saved.path} (${saved.bytes} bytes)`);
     });
 }

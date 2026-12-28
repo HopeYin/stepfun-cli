@@ -167,6 +167,21 @@ describe('audio transcribe', () => {
     expect(stdout.mock.calls.map(call => String(call[0])).join('')).toBe('纯文本\n');
   });
 
+  it.each(['flac', 'm4a', 'opus', 'aac', 'webm', 'mp4'])('accepts %s, which the ASR API supports', async ext => {
+    fetchMock.mockResolvedValue(new Response('{"text":"ok"}', { status: 200 }));
+    const audio = join(dir, `sample.${ext}`);
+    await writeFile(audio, 'audio-data');
+    expect(await runCli(['audio', 'transcribe', '--file', audio], env)).toBe(0);
+    expect((request().init.body as FormData).get('file')).toBeInstanceOf(File);
+  });
+
+  it('rejects raw pcm, which the ASR API refuses', async () => {
+    const audio = join(dir, 'sample.pcm');
+    await writeFile(audio, 'pcm-data');
+    expect(await runCli(['audio', 'transcribe', '--file', audio], env)).toBe(2);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('rejects unsupported files before upload', async () => {
     const audio = join(dir, 'sample.txt');
     await writeFile(audio, 'not audio');

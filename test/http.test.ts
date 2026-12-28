@@ -52,6 +52,16 @@ describe('HTTP client', () => {
     });
   });
 
+  it('reports a timeout while reading the response body as a network error', async () => {
+    const body = new ReadableStream({
+      start(controller) { controller.error(new DOMException('The operation was aborted due to timeout', 'TimeoutError')); },
+    });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body, { status: 200 })));
+    await expect(apiJson(makeRuntime(), '/audio/music/query')).rejects.toMatchObject({
+      kind: 'network', exitCode: 5, type: 'network_error', message: expect.stringContaining('timed out'),
+    });
+  });
+
   it('lets FormData set its own multipart boundary', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('{"text":"ok"}', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);

@@ -229,7 +229,7 @@ step --output text audio transcribe --file "meeting.wav"
 ```
 
 - `cn-plan` 默认模型 `stepaudio-3-asr-max`，其他 Profile 默认 `stepaudio-2.5-asr`。
-- 支持 mp3、pcm、ogg、wav，文件必须小于 100 MB。
+- 支持 mp3、wav、ogg、opus、flac、m4a、mp4、aac、webm、mpeg、mpga，文件必须小于 100 MB；接口不接受裸 pcm，需要先转成 wav。
 - 首版是一次性整段转写，不包含进阶说话人分离和时间戳接口。
 
 ## Search
@@ -259,6 +259,8 @@ step search web "StepFun API" --raw
 step --profile cn-plan search image "故宫" --topk 5
 step --profile global-plan search image "故宫" --topk 5
 ```
+
+截至 2026-12-28，国内套餐的文搜图接口能正常响应，但连官方文档的“故宫”示例也返回 0 张图，问题在服务端。
 
 `block=true` 会作为正常审核结果返回，不冒充传输错误。图片版权属于原网站，接口不提供商业使用授权。
 

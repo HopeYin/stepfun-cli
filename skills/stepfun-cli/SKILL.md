@@ -46,7 +46,7 @@ step auth status
 | 音乐 | `step audio music submit --caption … --wait --out x.mp3` | 不加 `--wait` 只返回 `task_id`，再用 `music query --task-id`；提交结果带 `fallbackFrom` 时改用同区域按量 Profile 查询 | 计费 |
 | 音色复刻 | `step audio voice clone --file sample.mp3 --text "原文"` | 样本 5–18 秒 mp3/wav；可加 `--model stepaudio-3-tts` | 计费，约 10 元／个 |
 | 音色列表 | `step audio voice list --limit 50` | `--limit` 1–100 | 不计费 |
-| 语音识别 | `step audio transcribe --file a.mp3` | mp3/pcm/ogg/wav，<100 MB；`--hotwords '["词1","词2"]'` | 计费 |
+| 语音识别 | `step audio transcribe --file a.mp3` | mp3/wav/ogg/opus/flac/m4a/aac/webm，不支持裸 pcm，<100 MB；`--hotwords '["词1","词2"]'` | 计费 |
 | 网页搜索 | `step search web "关键词" --n 5` | `--n` 1–20；`--category` programming/research/gov/business | 计费 |
 | 文搜图 | `step --profile cn-plan search image "故宫"` | 只支持 Plan Profile | 计费 |
 
