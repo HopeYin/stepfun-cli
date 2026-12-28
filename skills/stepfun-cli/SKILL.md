@@ -23,7 +23,7 @@ step --version
 step auth status
 ```
 
-- 缺少凭据（退出码 3）时，请用户**自己在终端**运行 `step auth login --profile <profile>`；向导里输入 Key 时不回显。
+- 缺少凭据（退出码 3）时，请用户**自己在终端**运行 `step auth login --profile <profile>`；向导里输入 Key 时不回显。已有默认 Profile 时，登录新 Profile 不会改变默认；需要切换时加 `--use` 或运行 `step auth use <profile>`。
 - 不要索要、复述、记录 API Key，也不要把 Key 放进命令行参数。如果用户在聊天里贴了 Key，提醒他作废并换一把新的。
 - `verified: false` 只表示登录时没有联网验证，不代表 Key 无效。
 

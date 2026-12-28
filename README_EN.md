@@ -36,7 +36,7 @@ step auth use cn-plan
 step auth status
 ```
 
-Login and status are local-only operations; neither verifies the key online. Use `STEPFUN_CONFIG_DIR` to isolate configuration and `STEPFUN_API_KEY` for environment-based authentication.
+Login and status are local-only operations; neither verifies the key online. The first saved profile becomes the default; later logins only save the key and keep the current default, so the billing channel never changes silently. Add `--use` to switch on login. Use `STEPFUN_CONFIG_DIR` to isolate configuration and `STEPFUN_API_KEY` for environment-based authentication.
 
 ## Plan-first routing
 

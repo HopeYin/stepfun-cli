@@ -49,6 +49,7 @@ export function registerAuthCommands(program: Command, env: NodeJS.ProcessEnv = 
     .description('Save an API key locally; no network request is made')
     .option('--profile <profile>', `one of ${PROFILE_NAMES.join(', ')}`)
     .option('--api-key <key>', 'StepFun API key')
+    .option('--use', 'also make this profile the default')
     .action(async (options, command: Command) => {
       const globals = command.optsWithGlobals();
       const config = await loadConfig(env);
@@ -62,15 +63,22 @@ export function registerAuthCommands(program: Command, env: NodeJS.ProcessEnv = 
       let apiKey = options.apiKey || globals.apiKey || env[PROFILES[profile].envKey] || env.STEPFUN_API_KEY;
       if (!apiKey && interactive()) apiKey = await askHidden(`API key for ${profile}: `);
       if (!apiKey) throw usageError('Non-interactive login requires --api-key <key> (or STEPFUN_API_KEY)');
+      // Keep a working default: saving another key must not silently switch billing channels.
+      const previous = config.activeProfile;
+      const activate = options.use === true || profile === previous || !config.profiles[previous]?.apiKey;
       await saveProfileKey(profile, apiKey, env);
-      await setActiveProfile(profile, env);
+      if (activate) await setActiveProfile(profile, env);
+      const activeProfile = activate ? profile : previous;
       emitAuth(command, env, {
         saved: true,
         profile,
-        activeProfile: profile,
+        active: activate,
+        activeProfile,
         verified: false,
         configPath: getConfigPath(env),
-      }, `Saved ${profile}; it is now active. Credentials were not verified online.`);
+      }, activate
+        ? `Saved ${profile}; it is now active. Credentials were not verified online.`
+        : `Saved ${profile}; active profile is still ${activeProfile}. Run step auth use ${profile} to switch. Credentials were not verified online.`);
     });
 
   auth.command('use')

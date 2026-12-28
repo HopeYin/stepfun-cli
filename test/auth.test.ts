@@ -26,11 +26,37 @@ describe('auth CLI', () => {
   it('logs in non-interactively, selects the profile and never prints the key', async () => {
     const code = await runCli(['auth', 'login', '--profile', 'global-plan', '--api-key', 'sk-global-secret-1234'], env);
     expect(code).toBe(0);
-    expect(output()).toMatchObject({ saved: true, profile: 'global-plan', activeProfile: 'global-plan', verified: false });
+    expect(output()).toMatchObject({ saved: true, profile: 'global-plan', active: true, activeProfile: 'global-plan', verified: false });
     expect(JSON.stringify(stdout.mock.calls)).not.toContain('sk-global-secret-1234');
     const config = await loadConfig(env);
     expect(config.activeProfile).toBe('global-plan');
     expect(config.profiles['global-plan']?.apiKey).toBe('sk-global-secret-1234');
+  });
+
+  it('keeps an existing default profile when another key is saved', async () => {
+    await runCli(['auth', 'login', '--profile', 'cn-plan', '--api-key', 'plan-secret-123456'], env);
+    stdout.mockClear();
+    expect(await runCli(['auth', 'login', '--profile', 'global-paygo', '--api-key', 'global-secret-123456'], env)).toBe(0);
+    expect(output()).toMatchObject({ saved: true, profile: 'global-paygo', active: false, activeProfile: 'cn-plan' });
+    const config = await loadConfig(env);
+    expect(config.activeProfile).toBe('cn-plan');
+    expect(config.profiles['global-paygo']?.apiKey).toBe('global-secret-123456');
+  });
+
+  it('switches the default on login when --use is given', async () => {
+    await runCli(['auth', 'login', '--profile', 'cn-plan', '--api-key', 'plan-secret-123456'], env);
+    stdout.mockClear();
+    expect(await runCli(['auth', 'login', '--profile', 'cn-paygo', '--api-key', 'paygo-secret-123456', '--use'], env)).toBe(0);
+    expect(output()).toMatchObject({ profile: 'cn-paygo', active: true, activeProfile: 'cn-paygo' });
+    expect((await loadConfig(env)).activeProfile).toBe('cn-paygo');
+  });
+
+  it('makes the new key the default when the current default has no saved key', async () => {
+    await runCli(['auth', 'login', '--profile', 'cn-plan', '--api-key', 'plan-secret-123456'], env);
+    await runCli(['auth', 'logout', '--profile', 'cn-plan'], env);
+    stdout.mockClear();
+    expect(await runCli(['auth', 'login', '--profile', 'cn-paygo', '--api-key', 'paygo-secret-123456'], env)).toBe(0);
+    expect(output()).toMatchObject({ active: true, activeProfile: 'cn-paygo' });
   });
 
   it('reports masked local status without making a network request', async () => {

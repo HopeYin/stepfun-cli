@@ -95,7 +95,7 @@ async function request(runtime: Runtime, path: string, options: ApiOptions = {},
   const url = `${runtime.baseUrl}${path}`;
   const headers: Record<string, string> = {
     Authorization: `Bearer ${runtime.apiKey}`,
-    'User-Agent': 'stepfun-cli/0.1.1',
+    'User-Agent': 'stepfun-cli/0.1.2',
   };
   if (!form && options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (runtime.verbose) process.stderr.write(`> ${method} ${url}\n`);

@@ -77,7 +77,8 @@ step auth login --profile cn-paygo --api-key "你的国内按量 Key"
 step auth login --profile global-paygo --api-key "你的国际按量 Key"
 ```
 
-- 登录只保存本地配置并激活该 Profile，**不发起联网验证**。
+- 登录只保存本地配置，**不发起联网验证**。
+- 第一次登录的 Profile 会成为默认；之后再登录别的 Profile 只保存 Key，**不改变默认**，避免悄悄换到另一个计费通道。要同时设为默认，加 `--use`，或之后运行 `step auth use`。
 - 在交互终端直接运行 `step auth login` 可进入向导，Key 输入不回显。
 - `auth status` 仅显示脱敏的本地状态，也不联网。
 
