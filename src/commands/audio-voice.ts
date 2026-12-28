@@ -13,14 +13,14 @@ export function registerVoiceCommands(parent: Command, env: NodeJS.ProcessEnv): 
     .requiredOption('--file <path>', '5–18 second mp3 or wav source audio')
     .option('--text <text>', 'transcript of the source audio; improves cloning')
     .option('--text-file <path>', 'read the source transcript from UTF-8 text')
-    .option('--model <model>', 'stepaudio-2.5-tts, step-tts-2, or step-tts-mini', 'stepaudio-2.5-tts')
+    .option('--model <model>', 'stepaudio-3-tts, stepaudio-2.5-tts, step-tts-2, or step-tts-mini', 'stepaudio-2.5-tts')
     .action(async (options, command: Command) => {
       const runtime = await resolveRuntime(command.optsWithGlobals(), env);
       assertChannel(runtime, 'both');
       const uploadRuntime = routeForApi(runtime, 'paygo');
       const extension = extname(options.file).toLowerCase();
       if (!['.mp3', '.wav'].includes(extension)) throw usageError('Voice cloning source must be mp3 or wav');
-      if (!['stepaudio-2.5-tts', 'step-tts-2', 'step-tts-mini'].includes(options.model)) throw usageError('Unsupported voice cloning model');
+      if (!['stepaudio-3-tts', 'stepaudio-2.5-tts', 'step-tts-2', 'step-tts-mini'].includes(options.model)) throw usageError('Unsupported voice cloning model');
       if (options.text && options.textFile) throw usageError('--text and --text-file are mutually exclusive');
       if (runtime.dryRun) {
         emit(runtime, {

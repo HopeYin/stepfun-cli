@@ -1,5 +1,41 @@
 # 验证记录
 
+## 2026-12-28 国内双通道真实调用
+
+使用真实套餐 Credit 与按量余额，每个模型用短样本调用。“直连”表示 CLI 没有对应命令，用临时脚本直接请求接口。
+
+| 能力 | 模型 | 方式 | `cn-plan` | `cn-paygo` |
+|---|---|---|---|---|
+| 语音合成 | `stepaudio-3-tts`、`stepaudio-2.5-tts` | CLI | 成功 | 成功 |
+| 语音合成 | `step-tts-2`、`step-tts-mini` | CLI | 404 `model_invalid` | 成功 |
+| 合成：SSE + 字幕、下载 URL | `stepaudio-3-tts` | CLI | 修复后成功 | 修复后成功 |
+| 合成：已有复刻音色 | `stepaudio-3-tts` | CLI | 成功 | 成功 |
+| 新建复刻音色（按量上传 + Plan 创建） | `stepaudio-3-tts` | CLI | 成功，扣套餐约 10 元 | 未测（创建） |
+| 流式合成（WebSocket） | `stepaudio-3-tts`、`stepaudio-2.5-tts` | 直连 | 成功 | 成功 |
+| 音频生成 | `stepaudio-3-gen` | CLI | 成功 | 成功 |
+| 音乐生成（纯音乐） | `stepaudio-3-music` | CLI | 成功，约 50 秒 | 成功，约 50 秒 |
+| 音频转写 | `stepaudio-3-asr-max` | CLI | 成功 | 成功 |
+| 音频转写 | `stepaudio-2.5-asr`、`step-asr` | CLI | 未测（CLI 回退按量） | 成功 |
+| SSE 识别 | `stepaudio-3-asr-max`、`stepaudio-3-asr`、`stepaudio-2.5-asr` | 直连 | 成功 | 成功 |
+| SSE 识别 | `stepaudio-2-asr-pro` | 直连 | 404 `model_invalid` | 成功 |
+| 异步文件转写 | `stepaudio-3-asr`、`stepaudio-2.5-asr` | 直连 | 成功 | 成功 |
+| 异步文件转写 | `step-asr-1.1` | 直连 | 404 `model_invalid` | 404 `model_invalid` |
+| 双向流式识别 | `stepaudio-2.5-asr-stream` | 直连 | 握手 404 | 成功 |
+| 语音对话（文本、语音输入） | `stepaudio-3-chat`、`stepaudio-2.5-chat` | 直连 | 成功 | 成功 |
+| 语音对话 | `step-audio-r1.5` | 直连 | 404 `model_invalid` | 成功 |
+| 语音对话 | `step-audio-2` | 直连 | 404 `model_invalid` | 400，模型不存在或无权限 |
+| 实时语音 | `stepaudio-3-realtime`、`stepaudio-2.5-realtime` | 直连 | 成功 | 成功 |
+| 网页搜索 | — | CLI | 成功（回退按量） | 成功 |
+| 文搜图 | — | CLI | 请求成功，结果 0 条 | 不支持 |
+
+- `stepaudio-3-chat` 会先输出推理内容；`max_tokens` 为 200 时回复可能为空，2000 时正常。
+- 实测发现并修复两个 CLI 问题：`--stream` 不识别真实 SSE 事件；`--return-url` 因同时发送 `stream_format` 被拒绝。
+- 未测：在按量通道新建音色、翻唱与清唱配乐、国际站。
+
+## 2026-11-29 历史记录
+
+> 国内 Step Plan 自 2026-12-28 起支持 StepAudio 3，以下路由和 404 结论已过时。
+
 验证时间：2026-11-29。环境：Windows 11、Node.js 26.8.1。本文不记录 API Key。
 
 ## 自动化检查

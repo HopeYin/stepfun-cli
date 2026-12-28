@@ -2,7 +2,7 @@ import type { Command } from 'commander';
 import { resolveRuntime } from '../config.js';
 import type { Runtime } from '../config.js';
 import { CliError, usageError } from '../errors.js';
-import { apiBinary, apiJson, assertChannel, isDryRun } from '../http.js';
+import { apiBinary, apiJson, assertChannel, isDryRun, planHasStepAudio3 } from '../http.js';
 import { emit } from '../output.js';
 import { parseSSE } from '../sse.js';
 import { preflightOutputs, saveAudio, saveFile, validateAudioOptions } from '../audio-options.js';
@@ -21,13 +21,15 @@ async function saveSseAudio(runtime: Runtime, response: Response, options: any):
     try { data = JSON.parse(event.data); } catch (error) {
       throw new CliError('api', 'Invalid JSON in StepFun audio SSE event', { type: 'invalid_stream_event', cause: error });
     }
-    if (event.event === 'speech.audio.delta') {
+    // StepFun names the event in the JSON `type` field and sends no SSE `event:` line.
+    const type = data.type ?? event.event;
+    if (type === 'speech.audio.delta') {
       if (typeof data.audio === 'string' && data.audio) chunks.push(Buffer.from(data.audio, 'base64'));
-    } else if (event.event === 'response.subtitle') {
-      subtitles.push(data);
-    } else if (event.event === 'speech.audio.done') {
+    } else if (type === 'response.subtitle') {
+      subtitles.push(data.data ?? data);
+    } else if (type === 'speech.audio.done') {
       finished = true;
-    } else if (event.event === 'speech.audio.error') {
+    } else if (type === 'speech.audio.error') {
       throw new CliError('api', data.error?.message || data.message || 'StepFun audio stream failed', {
         type: data.error?.type || data.type || 'audio_stream_error',
         details: data,
@@ -57,7 +59,7 @@ export function registerTtsCommand(parent: Command, env: NodeJS.ProcessEnv): voi
     .requiredOption('--text <text>', 'text to synthesize (maximum 1000 characters)')
     .requiredOption('--voice <id>', 'official or cloned voice ID')
     .option('--out <path>', 'output audio path; required unless --return-url')
-    .option('--model <model>', 'TTS model; Plan defaults to stepaudio-2.5-tts, paygo to stepaudio-3-tts')
+    .option('--model <model>', 'TTS model; global-plan defaults to stepaudio-2.5-tts, other profiles to stepaudio-3-tts')
     .option('--response-format <format>', 'mp3, wav, flac, opus, or pcm', 'mp3')
     .option('--speed <number>', '0.5 to 2.0', Number)
     .option('--volume <number>', '0.1 to 2.0', Number)
@@ -73,7 +75,7 @@ export function registerTtsCommand(parent: Command, env: NodeJS.ProcessEnv): voi
     .action(async (options, command: Command) => {
       const runtime = await resolveRuntime(command.optsWithGlobals(), env);
       assertChannel(runtime, 'both');
-      options.model ||= runtime.channel === 'plan' ? 'stepaudio-2.5-tts' : 'stepaudio-3-tts';
+      options.model ||= runtime.channel === 'plan' && !planHasStepAudio3(runtime) ? 'stepaudio-2.5-tts' : 'stepaudio-3-tts';
       validateAudioOptions(options);
       if (options.text.length > 1000) throw usageError('--text cannot exceed 1000 characters');
       if (options.stream && options.returnUrl) throw usageError('--stream and --return-url are mutually exclusive');
@@ -92,7 +94,8 @@ export function registerTtsCommand(parent: Command, env: NodeJS.ProcessEnv): voi
         input: options.text,
         voice: options.voice,
         response_format: options.responseFormat,
-        stream_format: options.stream ? 'sse' : 'audio',
+        // The API rejects return_url together with stream_format.
+        ...(options.returnUrl ? {} : { stream_format: options.stream ? 'sse' : 'audio' }),
       };
       for (const [flag, field] of [
         ['speed', 'speed'], ['volume', 'volume'], ['sampleRate', 'sample_rate'],

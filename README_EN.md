@@ -43,8 +43,9 @@ Login and status are local-only operations; neither verifies the key online. Use
 - `cn-plan` / `global-plan`: dual-channel capabilities use Plan. Paygo-only APIs use the same region's paygo root and mark fallback results with `channel: "paygo"` and `fallbackFrom: "plan"`.
 - `cn-paygo` / `global-paygo`: explicitly force paygo; they never switch to Plan automatically.
 - No failed generation request is retried on another channel, preventing duplicate charges.
-- Plan TTS defaults to `stepaudio-2.5-tts`; paygo TTS defaults to `stepaudio-3-tts`. `--model` overrides either default.
-- ASR uses paygo fallback because the tested Plan transcription path returned 404.
+- `cn-plan` runs StepAudio 3 TTS, audio generation, music and ASR (`stepaudio-3-asr-max`) through Plan, as [announced on 2026-12-28](https://platform.stepfun.com/docs/zh/announcements/step-plan-stepaudio-3). Choosing another model for generation, music or ASR falls back to paygo.
+- `global-plan` has no matching announcement: TTS defaults to `stepaudio-2.5-tts`, while audio generation, music and ASR fall back to paygo.
+- If a music submission reports `fallbackFrom: "plan"`, query that task with the same region's paygo profile.
 - Plan voice cloning uploads through paygo `/files`, then creates the voice through Plan `/audio/voices`.
 - Image search remains Plan-only.
 
@@ -79,4 +80,4 @@ npm run lint
 npm run build
 ```
 
-The automated suite uses mocked HTTP responses. Live checks have verified China Plan TTS with `stepaudio-2.5-tts`, paygo ASR and web search, and the Plan image-search endpoint. Music, audio generation, voice cloning and international endpoints have not been exercised with paid live requests. See the [Chinese guide](README.md), [API matrix](docs/api-matrix.md), and [verification record](docs/verification.md).
+The automated suite uses mocked HTTP responses. On 2026-12-28 every StepAudio 3 model was called live on both China channels, covering TTS, audio generation, music, ASR and web search through the CLI. Creating a cloned voice was verified once on `cn-plan`. The international endpoints have not been exercised with paid live requests. See the [Chinese guide](README.md), [API matrix](docs/api-matrix.md), and [verification record](docs/verification.md).

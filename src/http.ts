@@ -37,6 +37,16 @@ export function routeForApi(runtime: Runtime, target: 'auto' | 'plan' | 'paygo')
   };
 }
 
+// The China Step Plan covers StepAudio 3; the international Plan has not announced it.
+export function planHasStepAudio3(runtime: Runtime): boolean {
+  return runtime.channel === 'plan' && runtime.region === 'cn';
+}
+
+// Use Plan only when it serves the requested StepAudio 3 model; otherwise fall back to paygo.
+export function routeForStepAudio3(runtime: Runtime, model: string, planModel: string): Runtime {
+  return routeForApi(runtime, planHasStepAudio3(runtime) && model === planModel ? 'auto' : 'paygo');
+}
+
 export function assertChannel(runtime: Runtime, allowed: 'plan' | 'paygo' | 'both'): void {
   if (allowed === 'both' || runtime.channel === allowed) return;
   if (allowed === 'plan') {
@@ -85,7 +95,7 @@ async function request(runtime: Runtime, path: string, options: ApiOptions = {},
   const url = `${runtime.baseUrl}${path}`;
   const headers: Record<string, string> = {
     Authorization: `Bearer ${runtime.apiKey}`,
-    'User-Agent': 'stepfun-cli/0.1.0',
+    'User-Agent': 'stepfun-cli/0.1.1',
   };
   if (!form && options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (runtime.verbose) process.stderr.write(`> ${method} ${url}\n`);

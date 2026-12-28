@@ -81,4 +81,10 @@ describe('voice cloning', () => {
     expect(code).toBe(2);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('accepts stepaudio-3-tts as the cloning model', async () => {
+    const code = await runCli(['--dry-run', 'audio', 'voice', 'clone', '--file', 'sample.wav', '--model', 'stepaudio-3-tts'], env);
+    expect(code).toBe(0);
+    expect(result().steps[1].body.model).toBe('stepaudio-3-tts');
+  });
 });

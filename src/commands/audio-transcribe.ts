@@ -3,7 +3,7 @@ import { basename, extname } from 'node:path';
 import type { Command } from 'commander';
 import { resolveRuntime } from '../config.js';
 import { usageError } from '../errors.js';
-import { apiForm, isDryRun, routeForApi } from '../http.js';
+import { apiForm, isDryRun, planHasStepAudio3, routeForStepAudio3 } from '../http.js';
 import { emit } from '../output.js';
 
 const FORMATS = new Set(['.mp3', '.pcm', '.ogg', '.wav']);
@@ -15,10 +15,12 @@ export function registerTranscribeCommand(parent: Command, env: NodeJS.ProcessEn
   parent.command('transcribe')
     .description('Transcribe a complete audio clip with StepAudio ASR')
     .requiredOption('--file <path>', 'mp3, pcm, ogg, or wav audio under 100 MB')
-    .option('--model <model>', 'ASR model', 'stepaudio-2.5-asr')
+    .option('--model <model>', 'ASR model; cn-plan defaults to stepaudio-3-asr-max, other profiles to stepaudio-2.5-asr')
     .option('--hotwords <json>', 'JSON array of hotwords')
     .action(async (options, command: Command) => {
-      const runtime = routeForApi(await resolveRuntime(command.optsWithGlobals(), env), 'paygo');
+      const resolved = await resolveRuntime(command.optsWithGlobals(), env);
+      options.model ||= planHasStepAudio3(resolved) ? 'stepaudio-3-asr-max' : 'stepaudio-2.5-asr';
+      const runtime = routeForStepAudio3(resolved, options.model, 'stepaudio-3-asr-max');
       const extension = extname(options.file).toLowerCase();
       if (!FORMATS.has(extension)) throw usageError('ASR file extension must be mp3, pcm, ogg, or wav');
       let hotwords: unknown[] | undefined;

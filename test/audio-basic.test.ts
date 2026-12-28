@@ -52,10 +52,10 @@ describe('audio tts', () => {
 
   it('collects SSE audio and subtitles without printing base64', async () => {
     fetchMock.mockResolvedValue(chunkResponse([
-      'event: speech.audio.delta\ndata: {"audio":"YQ=="}\n\n',
-      'event: response.subtitle\ndata: {"text":"你好","items":[]}\n\n',
-      'event: speech.audio.delta\ndata: {"audio":"Yg=="}\n\n',
-      'event: speech.audio.done\ndata: {}\n\ndata: [DONE]\n\n',
+      'data: {"type":"speech.audio.delta","audio":"YQ=="}\n\n',
+      'data: {"type":"response.subtitle","event_id":"e1","data":{"text":"你好","items":[]}}\n\n',
+      'data: {"type":"speech.audio.delta","audio":"Yg=="}\n\n',
+      'data: {"type":"speech.audio.done","audio":""}\n\ndata: [DONE]\n\n',
     ]));
     const out = join(dir, 'stream.mp3');
     const subtitles = join(dir, 'subtitles.json');
@@ -67,13 +67,23 @@ describe('audio tts', () => {
     expect(JSON.parse(request().init.body)).toMatchObject({ stream_format: 'sse', timestamp: true });
   });
 
+  it('reports an error event sent inside the SSE stream', async () => {
+    fetchMock.mockResolvedValue(chunkResponse(['data: {"type":"speech.audio.error","error":{"type":"censored","message":"blocked"}}\n\n']));
+    const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    const code = await runCli(['audio', 'tts', '--text', '你好', '--voice', 'voice-id', '--stream', '--out', join(dir, 'x.mp3')], env);
+    expect(code).toBe(4);
+    expect(stderr.mock.calls.map(call => String(call[0])).join('')).toContain('blocked');
+  });
+
   it('returns URL and subtitle JSON without requiring --out', async () => {
     const payload = { created: 123, data: { url: 'https://example.com/audio.mp3', subtitles: [] } };
     fetchMock.mockResolvedValue(new Response(JSON.stringify(payload), { status: 200 }));
     const code = await runCli(['audio', 'tts', '--text', 'hello', '--voice', 'voice-id', '--return-url', '--timestamp'], env);
     expect(code).toBe(0);
     expect(result()).toEqual(payload);
-    expect(JSON.parse(request().init.body)).toMatchObject({ return_url: true, timestamp: true, stream_format: 'audio' });
+    const body = JSON.parse(request().init.body);
+    expect(body).toMatchObject({ return_url: true, timestamp: true });
+    expect(body).not.toHaveProperty('stream_format');
   });
 
   it('rejects timestamps when neither SSE nor URL mode can carry them', async () => {
@@ -91,7 +101,7 @@ describe('audio generate', () => {
     expect(code).toBe(0);
     expect(new Uint8Array(await readFile(out))).toEqual(Uint8Array.from([9, 8]));
     expect(JSON.parse(request().init.body)).toMatchObject({
-      model: 'stepaudio-3-gen-preview',
+      model: 'stepaudio-3-gen',
       task: 'text_to_audio',
       scripts: [{ text: '(平静地) 你好' }],
       instruction: '远处有雨声',
@@ -119,15 +129,6 @@ describe('audio generate', () => {
     expect(code).toBe(0);
     expect(result().dryRun).toBe(true);
     expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('routes paygo-only audio generation to paygo when Plan is preferred', async () => {
-    env.STEPFUN_PROFILE = 'cn-plan';
-    fetchMock.mockResolvedValue(new Response(Uint8Array.from([1]), { status: 200 }));
-    const code = await runCli(['audio', 'generate', '--text', 'hello', '--out', join(dir, 'x.mp3')], env);
-    expect(code).toBe(0);
-    expect(request().url).toBe('https://api.stepfun.com/v1/audio/generate');
-    expect(result()).toMatchObject({ channel: 'paygo', fallbackFrom: 'plan' });
   });
 });
 

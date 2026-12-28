@@ -5,7 +5,7 @@ import type { Command } from 'commander';
 import { resolveRuntime } from '../config.js';
 import type { Runtime } from '../config.js';
 import { CliError, usageError } from '../errors.js';
-import { apiJson, isDryRun, routeForApi } from '../http.js';
+import { apiJson, isDryRun, planHasStepAudio3, routeForApi, routeForStepAudio3 } from '../http.js';
 import type { DryRunResult } from '../http.js';
 import { emit } from '../output.js';
 import { preflightOutputs, saveAudio, validateAudioOptions } from '../audio-options.js';
@@ -93,7 +93,7 @@ export function registerMusicCommands(parent: Command, env: NodeJS.ProcessEnv): 
     .description('Submit a music task; returns task_id unless --wait is used')
     .requiredOption('--caption <text>', 'style, vocal, mood, key and arrangement direction')
     .option('--task <task>', 'text_to_music, music_cover, or vocal_to_music', 'text_to_music')
-    .option('--model-id <model>', 'music model', 'stepaudio-3-music-preview')
+    .option('--model-id <model>', 'music model', 'stepaudio-3-music')
     .option('--lyrics <text>', 'lyrics text')
     .option('--lyrics-file <path>', 'read lyrics from a UTF-8 file')
     .option('--instrumental', 'generate instrumental music without lyrics')
@@ -110,7 +110,7 @@ export function registerMusicCommands(parent: Command, env: NodeJS.ProcessEnv): 
     .option('--lyrics-rewrite', 'allow lyrics rewriting')
     .option('--disable-caption-rewrite', 'disable caption rewriting');
   addWaitOptions(submit).action(async (options, command: Command) => {
-    const runtime = routeForApi(await resolveRuntime(command.optsWithGlobals(), env), 'paygo');
+    const runtime = routeForStepAudio3(await resolveRuntime(command.optsWithGlobals(), env), options.modelId, 'stepaudio-3-music');
     validateWaitOptions(options);
     validateAudioOptions({ ...options, sampleRate: options.sampleRate === 0 ? undefined : options.sampleRate });
     if (!['text_to_music', 'music_cover', 'vocal_to_music'].includes(options.task)) throw usageError('Invalid --task');
@@ -157,7 +157,10 @@ export function registerMusicCommands(parent: Command, env: NodeJS.ProcessEnv): 
 
     const submitted = await apiJson<{ task_id: string }>(runtime, '/audio/music/submit', { method: 'POST', body });
     if (isDryRun(submitted)) { emit(runtime, submitted, 'Dry run: music submit'); return; }
-    if (!options.wait) { emit(runtime, submitted, submitted.task_id); return; }
+    if (!options.wait) {
+      emit(runtime, { ...submitted, ...(runtime.channelFallback ? { channel: 'paygo', fallbackFrom: 'plan' } : {}) }, submitted.task_id);
+      return;
+    }
     const result = await waitForMusic(runtime, submitted.task_id, options);
     if (isDryRun(result)) { emit(runtime, result, 'Dry run: music query'); return; }
     await emitMusicResult(runtime, result, submitted.task_id, options);
@@ -167,7 +170,8 @@ export function registerMusicCommands(parent: Command, env: NodeJS.ProcessEnv): 
     .description('Query a music task, optionally wait and save its audio')
     .requiredOption('--task-id <id>', 'task_id returned by music submit');
   addWaitOptions(query).action(async (options, command: Command) => {
-    const runtime = routeForApi(await resolveRuntime(command.optsWithGlobals(), env), 'paygo');
+    const resolved = await resolveRuntime(command.optsWithGlobals(), env);
+    const runtime = routeForApi(resolved, planHasStepAudio3(resolved) ? 'auto' : 'paygo');
     validateWaitOptions(options);
     if (options.wait && !options.out) throw usageError('--wait on music query requires --out');
     await preflightOutputs(runtime, [options.out], options.force === true);

@@ -35,7 +35,7 @@ describe('music generation', () => {
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe('https://api.stepfun.com/v1/audio/music/submit');
     expect(JSON.parse(init.body)).toMatchObject({
-      task: 'text_to_music', model_id: 'stepaudio-3-music-preview', caption: 'Warm R&B', response_format: 'mp3',
+      task: 'text_to_music', model_id: 'stepaudio-3-music', caption: 'Warm R&B', response_format: 'mp3',
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

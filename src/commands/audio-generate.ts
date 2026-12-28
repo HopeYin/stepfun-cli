@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import type { Command } from 'commander';
 import { resolveRuntime } from '../config.js';
 import { usageError } from '../errors.js';
-import { apiBinary, isDryRun, routeForApi } from '../http.js';
+import { apiBinary, isDryRun, routeForStepAudio3 } from '../http.js';
 import { emit } from '../output.js';
 import { preflightOutputs, saveAudio, validateAudioOptions } from '../audio-options.js';
 
@@ -22,7 +22,7 @@ export function registerGenerateCommand(parent: Command, env: NodeJS.ProcessEnv)
     .option('--scripts-file <path>', 'JSON array of {speaker?,text} scripts')
     .option('--roles-file <path>', 'JSON array of {name,description} roles')
     .option('--instruction <text>', 'overall scene, BGM and emotional direction')
-    .option('--model <model>', 'audio generation model', 'stepaudio-3-gen-preview')
+    .option('--model <model>', 'audio generation model', 'stepaudio-3-gen')
     .option('--response-format <format>', 'mp3, wav, flac, opus, or pcm', 'mp3')
     .option('--speed <number>', '0.5 to 2.0', Number)
     .option('--volume <number>', '0.1 to 2.0', Number)
@@ -31,7 +31,7 @@ export function registerGenerateCommand(parent: Command, env: NodeJS.ProcessEnv)
     .requiredOption('--out <path>', 'output audio path')
     .option('--force', 'overwrite existing output')
     .action(async (options, command: Command) => {
-      const runtime = routeForApi(await resolveRuntime(command.optsWithGlobals(), env), 'paygo');
+      const runtime = routeForStepAudio3(await resolveRuntime(command.optsWithGlobals(), env), options.model, 'stepaudio-3-gen');
       validateAudioOptions(options);
       if (options.text && options.scriptsFile) throw usageError('--text and --scripts-file are mutually exclusive');
       if (!options.text && !options.scriptsFile && !options.instruction) {

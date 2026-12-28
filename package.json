@@ -1,6 +1,6 @@
 {
   "name": "stepfun-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Agent-first CLI for StepFun Audio, Search and usage APIs",
   "type": "module",
   "bin": {

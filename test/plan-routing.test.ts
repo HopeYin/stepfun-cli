@@ -41,13 +41,13 @@ describe('Plan-first routing', () => {
     expect(routeForApi(original, 'auto')).toBe(original);
   });
 
-  it('defaults Plan TTS to the Plan-supported stepaudio-2.5-tts model', async () => {
+  it('defaults China Plan TTS to stepaudio-3-tts', async () => {
     fetchMock.mockResolvedValue(new Response(Uint8Array.from([1]), { status: 200 }));
     const code = await runCli(['audio', 'tts', '--text', 'hello', '--voice', 'cixingnansheng', '--out', join(dir, 'plan.mp3')], env);
     expect(code).toBe(0);
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe('https://api.stepfun.com/step_plan/v1/audio/speech');
-    expect(JSON.parse(init.body).model).toBe('stepaudio-2.5-tts');
-    expect(JSON.parse(stdout.mock.calls.map(call => String(call[0])).join('')).model).toBe('stepaudio-2.5-tts');
+    expect(JSON.parse(init.body).model).toBe('stepaudio-3-tts');
+    expect(JSON.parse(stdout.mock.calls.map(call => String(call[0])).join('')).model).toBe('stepaudio-3-tts');
   });
 });

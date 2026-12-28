@@ -113,15 +113,17 @@ Key 优先级：命令行 `--api-key` > Profile 专用环境变量 > 通用环�
 - `cn-paygo` / `global-paygo`：显式强制按量，不自动切换到 Plan。
 - 不会在生成失败后自动换通道重试，避免重复计费。
 
-| 功能 | 按量 Profile | Step Plan Profile |
-|---|---:|---:|
-| TTS | 默认 `stepaudio-3-tts` | 默认 `stepaudio-2.5-tts`，走 Plan |
-| 音频生成 | 支持 | 回退按量 |
-| 音乐生成 | 支持 | 回退按量 |
-| 音色复刻 | 按量上传与创建 | 按量上传，Plan 创建 |
-| ASR | 支持 | 回退按量；Plan 路径已实测 404 |
-| 网页搜索 | 支持 | 回退按量 |
-| 文搜图 | 拒绝 | 支持，Plan 专用 |
+| 功能 | 按量 Profile | `cn-plan` | `global-plan` |
+|---|---|---|---|
+| TTS | 默认 `stepaudio-3-tts` | 走 Plan，默认 `stepaudio-3-tts` | 走 Plan，默认 `stepaudio-2.5-tts` |
+| 音频生成 | 支持 | 走 Plan（`stepaudio-3-gen`） | 回退按量 |
+| 音乐生成 | 支持 | 走 Plan（`stepaudio-3-music`） | 回退按量 |
+| 音色复刻 | 按量上传与创建 | 按量上传，Plan 创建 | 按量上传，Plan 创建 |
+| ASR | 默认 `stepaudio-2.5-asr` | 走 Plan，默认 `stepaudio-3-asr-max` | 回退按量 |
+| 网页搜索 | 支持 | 回退按量 | 回退按量 |
+| 文搜图 | 拒绝 | 支持 | 支持 |
+
+国内 Step Plan 自 2026-12-28 起[支持 StepAudio 3 系列](https://platform.stepfun.com/docs/zh/announcements/step-plan-stepaudio-3)，国际站尚无对应公告。在 `cn-plan` 下为音频生成、音乐或 ASR 指定表中以外的模型时，仍回退按量。
 
 ## Audio
 
@@ -131,7 +133,7 @@ Key 优先级：命令行 `--api-key` > Profile 专用环境变量 > 通用环�
 step audio tts --text "你好，小曦" --voice "cixingnansheng" --out "speech.mp3"
 ```
 
-默认格式 mp3；Plan 默认模型为 `stepaudio-2.5-tts`，按量默认模型为 `stepaudio-3-tts`，也可用 `--model` 显式覆盖。成功 stdout 示例：
+默认格式 mp3；默认模型为 `stepaudio-3-tts`（`global-plan` 为 `stepaudio-2.5-tts`），也可用 `--model` 显式覆盖。成功 stdout 示例：
 
 ```json
 {"path":"speech.mp3","bytes":12345,"format":"mp3","model":"stepaudio-3-tts","voice":"cixingnansheng","profile":"cn-paygo"}
@@ -165,7 +167,7 @@ step audio generate --scripts-file "scripts.json" --roles-file "roles.json" --ou
 
 - `scripts.json`：`[{"speaker":"Narrator","text":"你好"}]`
 - `roles.json`：`[{"name":"Narrator","description":"平静的成年旁白"}]`
-- 默认模型 `stepaudio-3-gen-preview`，任务 `text_to_audio`。
+- 默认模型 `stepaudio-3-gen`，任务 `text_to_audio`。
 - 首版仅实现文档定义明确的直接音频响应；该接口的 SSE 事件结构未公开，因此未猜测实现。
 
 ### 音乐生成
@@ -189,6 +191,7 @@ step audio music query --task-id "task-id" --wait --out "music.mp3"
 ```
 
 - 默认每 5 秒轮询，最长等待 900 秒；`--poll-interval`、`--wait-timeout` 可调整。
+- `music query` 按当前 Profile 选择通道。提交结果带 `fallbackFrom: "plan"` 时，任务在按量通道，请用同区域的按量 Profile 查询，例如 `step --profile cn-paygo audio music query …`。
 - `music_cover` 需要 `--lyrics` 与 `--song-audio`。
 - `vocal_to_music` 需要 `--lyrics` 与 `--vocal-audio`。
 - HTTP 200 但 `status=FAILED` 同样返回失败，并保留 `error.stage`。
@@ -204,6 +207,8 @@ CLI 自动完成：
 1. 通过按量接口上传 mp3/wav，`purpose=storage`，取得 `file_id`。
 2. 按当前 Profile 创建复刻音色（Plan Profile 使用 Plan），返回可传给 `audio tts --voice` 的 ID。
 
+默认复刻模型为 `stepaudio-2.5-tts`，可用 `--model stepaudio-3-tts` 指定官方推荐的新模型。每新建一个音色约收 10 元。
+
 源音频应为 **5–18 秒**；时长由服务端校验。查询已复刻音色：
 
 ```powershell
@@ -218,7 +223,7 @@ step audio transcribe --file "meeting.mp3" --hotwords '["阶跃星辰","小曦"]
 step --output text audio transcribe --file "meeting.wav"
 ```
 
-- 默认模型 `stepaudio-2.5-asr`。
+- `cn-plan` 默认模型 `stepaudio-3-asr-max`，其他 Profile 默认 `stepaudio-2.5-asr`。
 - 支持 mp3、pcm、ogg、wav，文件必须小于 100 MB。
 - 首版是一次性整段转写，不包含进阶说话人分离和时间戳接口。
 
